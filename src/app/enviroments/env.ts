@@ -1,7 +1,7 @@
 export const env = {
-  production: true,
-  apiCrearConvenio: 'http://localhost/promociones/convenio/',
-  apiCrearFolios: 'http://localhost/promociones/folios/',
-  apiVincularOfertas: 'http://localhost/promociones/vincularOfertas/',
+  production: false,
+  apiCrearConvenio: '/api/promociones/v1/convenios',
+  apiCrearFolios: '/api/promociones/v1/folios',
+  apiVincularOfertas: '/api/promociones/v1/convenios',
   id_usuario: 1775344,
-};
+};

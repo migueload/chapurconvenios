@@ -29,11 +29,14 @@ export class ApiServiceService {
     return this.http.post(env.apiCrearFolios, data, { headers });
   }
 
-  vincularOfertas(data: any, token: string): Observable<any> {
+  vincularOfertas(data: any, token: string, idConvenio?: string | number): Observable<any> {
     const headers = new HttpHeaders({
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     });
-    return this.http.post(env.apiVincularOfertas, data, { headers });
+    const url = idConvenio
+      ? `${env.apiVincularOfertas}/${idConvenio}/ofertas`
+      : env.apiVincularOfertas;
+    return this.http.post(url, data, { headers });
   }
 }

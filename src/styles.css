@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-chapur-red: #d31424;
+  --color-chapur-red-hover: #b80f1d;
+  --color-chapur-red-dark: #960c17;
+  --color-chapur-red-light: #fef2f2;
+  --color-chapur-black: #111418;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}

@@ -1,0 +1,143 @@
+<div [class.dark]="isDarkMode()" class="min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
+  <header class="w-full bg-[#18191b] border-b border-neutral-800 text-white h-14 px-4 flex items-center justify-between shrink-0 z-30 shadow-sm">
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="toggleSidebar()"
+        class="p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors focus:outline-hidden"
+        [title]="isSidebarOpen() ? 'Ocultar menú lateral' : 'Mostrar menú lateral'">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+
+      <a href="javascript:void(0)" class="flex items-center">
+        <img
+          src="/imagenes/Logo_Blanco.png"
+          alt="Gran Chapur"
+          class="h-7 w-auto object-contain hover:opacity-95 transition-opacity"
+        />
+      </a>
+    </div>
+
+    <div class="flex items-center gap-3 sm:gap-6 text-xs font-semibold">
+      <div class="hidden md:flex items-center gap-1.5 text-neutral-200">
+        <svg class="w-4 h-4 text-neutral-300 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+        </svg>
+        <span class="tracking-wide">
+          USUARIO: <span class="text-white font-bold">[{{ user().id }}] {{ user().name }}</span>
+        </span>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-1.5 text-neutral-200">
+        <svg class="w-4 h-4 text-neutral-300 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" />
+        </svg>
+
+        <span class="tracking-wide">
+          FECHA: <span class="text-white font-bold">{{ currentDate() }}</span>
+        </span>
+      </div>
+    </div>
+
+  </header>
+
+
+
+  <div class="flex-1 flex overflow-hidden relative">
+    <aside
+      class="bg-black text-neutral-300 flex flex-col shrink-0 transition-all duration-300 ease-in-out z-20 overflow-y-auto"
+      [class.w-60]="isSidebarOpen()"
+      [class.w-0]="!isSidebarOpen()"
+      [class.opacity-0]="!isSidebarOpen()"
+      [class.pointer-events-none]="!isSidebarOpen()"
+      [class.p-0]="!isSidebarOpen()"
+    >
+      <div class="w-60 flex flex-col h-full py-2">
+        <div class="flex justify-end px-3 py-1 mb-1">
+          <button
+            type="button"
+            (click)="toggleSidebar()"
+            class="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-900 transition-colors cursor-pointer"
+            title="Cerrar menú">
+
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+
+        <nav class="flex-1 space-y-0.5 px-2">
+          <div *ngFor="let item of menuItems" class="space-y-0.5">
+            <button
+              type="button"
+              (click)="toggleSubMenu(item.id)"
+              class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-white hover:bg-neutral-900/90 rounded transition-colors group cursor-pointer"
+              [class.bg-neutral-900]="activeMenuId() === item.id">
+              <div class="flex items-center gap-2.5 truncate">
+                <svg class="w-4 h-4 text-neutral-400 group-hover:text-white shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                  <path fill-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 00-.986.57c-.166.118-.32.148-.44.092l-1.002-.468a1.875 1.875 0 00-2.32.748L2.73 8.358a1.875 1.875 0 00.435 2.404l.872.671c.105.081.147.234.116.398a7.487 7.487 0 000 1.338c.03.164-.011.317-.116.398l-.872.671a1.875 1.875 0 00-.435 2.404l1.275 2.18c.53.906 1.666 1.258 2.52.84l1.002-.469c.12-.056.274-.026.44.092.316.223.647.414.986.57.182.088.277.228.297.348l.178 1.072c.151.904.933 1.567 1.85 1.567h2.55c.917 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.115-.26.297-.348.339-.156.67-.347.986-.57.166-.118.32-.148.44-.092l1.002.468c.854.418 1.99.066 2.52-.84l1.275-2.18a1.875 1.875 0 00-.435-2.404l-.872-.671c-.105-.081-.147-.234-.116-.398a7.487 7.487 0 000-1.338c-.03-.164.011-.317.116-.398l.872-.671a1.875 1.875 0 00.435-2.404l-1.275-2.18a1.875 1.875 0 00-2.32-.748l-1.002.468c-.12.056-.274.026-.44-.092a7.493 7.493 0 00-.986-.57c-.182-.088-.277-.228-.297-.348l-.178-1.072A1.875 1.875 0 0015.472 2.25h-2.394zm1.422 6.75a3 3 0 100 6 3 3 0 000-6z" clip-rule="evenodd" />
+                </svg>
+                <span class="truncate">{{ item.label }}</span>
+              </div>
+
+              <svg
+                class="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-transform duration-200"
+                [class.rotate-90]="activeMenuId() === item.id"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                stroke-width="2.5">
+
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+
+
+            <div
+              *ngIf="activeMenuId() === item.id"
+              class="pl-7 pr-2 py-1 space-y-1 bg-neutral-950/70 rounded-md border-l-2 border-red-600"
+            >
+
+              <button
+                *ngFor="let sub of item.subItems"
+                type="button"
+                (click)="selectSubItem(sub)"
+                class="w-full text-left py-1 px-2 text-[13px] font-medium text-neutral-400 hover:text-white hover:bg-neutral-800/60 rounded transition-colors"
+                [class.text-white]="activeSection() === sub"
+                [class.font-semibold]="activeSection() === sub"
+              >
+
+                • {{ sub }}
+
+              </button>
+            </div>
+          </div>
+
+
+          <div class="pt-2 mt-2 border-t border-neutral-900">
+            <button
+              type="button"
+              (click)="onLogout()"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-red-400 hover:bg-neutral-900 rounded transition-colors group cursor-pointer">
+
+              <svg class="w-4 h-4 text-neutral-400 group-hover:text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+              </svg>
+              <span>SALIR</span>
+            </button>
+          </div>
+        </nav>
+        <div class="px-4 py-2 text-[12px] text-neutral-500 font-mono">
+          V1.0.0 • CHAPUR
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 bg-white dark:bg-[#F0F8FF] text-neutral-800 dark:text-neutral-100 overflow-y-auto transition-colors flex flex-col justify-start">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

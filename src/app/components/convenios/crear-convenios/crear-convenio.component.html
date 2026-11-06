@@ -1,0 +1,210 @@
+<div class="crear-convenio-wrapper">
+
+  <!-- Header / Breadcrumb navigation -->
+  <div class="breadcrumb-header">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <nav class="breadcrumb-nav">
+        <a routerLink="/principal" class="link-home">Plataforma Chapur</a>
+        <span class="separator">/</span>
+        <span class="current-section">Convenios</span>
+        <span class="separator">/</span>
+        <span class="active-page">Crear Nuevo</span>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a routerLink="/principal" class="btn-back">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span>Volver al Inicio</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 mt-6 w-full space-y-6">
+
+    <!-- Mensaje de Éxito al presionar Ejecutar -->
+    @if (mensajeExito()) {
+      <div class="alert-success">
+        <div class="flex items-start gap-3.5">
+          <div class="icon-box">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="alert-title">Operación Realizada</h3>
+            <p class="alert-message">{{ mensajeExito() }}</p>
+            <p class="alert-subtitle">
+              El registro ha quedado dado de alta en la plataforma RED+ Chapur y está disponible para consulta.
+            </p>
+          </div>
+        </div>
+
+        <button type="button" (click)="cerrarAlerta()" class="btn-close-alert" title="Cerrar notificación">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    }
+
+    <!-- Card Principal del Formulario -->
+    <div class="form-card">
+
+      <!-- Card Header -->
+      <div class="card-header">
+        <div class="flex items-center gap-2.5">
+          <span class="dot-indicator"></span>
+          <h2 class="card-title">Ingrese la información del nuevo convenio</h2>
+        </div>
+        <span class="module-tag">Módulo RED+ Chapur</span>
+      </div>
+
+      <!-- Form Body -->
+      <form (submit)="$event.preventDefault(); onEjecutar()" class="form-body">
+
+        <!-- 1. CAJA DE TEXTO: Nombre del Convenio -->
+        <div class="form-group">
+          <label for="nombreConvenio" class="label">
+            Nombre del Convenio <span class="required">*</span>
+          </label>
+          <div class="relative">
+            <input
+              type="text"
+              id="nombreConvenio"
+              name="nombreConvenio"
+              [ngModel]="nombreConvenio()"
+              (ngModelChange)="nombreConvenio.set($event); errorNombre.set(false)"
+              placeholder="Ej. Convenio Corporativo Farmacias Mérida"
+              class="input"
+              [class.input-error]="errorNombre()"
+              autocomplete="off"
+            />
+          </div>
+          @if (errorNombre()) {
+            <p class="error-text">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+              <span>Por favor, ingresa el nombre del convenio para poder ejecutar el alta.</span>
+            </p>
+          }
+        </div>
+
+        <!-- 2. CAJA DE TEXTO: Descripción -->
+        <div class="form-group">
+          <label for="descripcion" class="label">Descripción</label>
+          <div class="relative">
+            <textarea
+              id="descripcion"
+              name="descripcion"
+              rows="3"
+              [ngModel]="descripcion()"
+              (ngModelChange)="descripcion.set($event)"
+              placeholder="Escribe la descripción, alcance, porcentaje de descuento o términos del convenio..."
+              class="textarea"
+            ></textarea>
+          </div>
+          <p class="helper-text">Detalle informativo del convenio comercial.</p>
+        </div>
+
+        <!-- Fila con las 2 Fechas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+
+          <!-- 3. FECHA DE INICIO -->
+          <div class="form-group">
+            <div class="flex items-center justify-between">
+              <label for="fechaInicio" class="label">Fecha de Inicio</label>
+              <span class="badge-optional">Opcional</span>
+            </div>
+
+            <div class="relative flex items-center">
+              <div class="calendar-icon">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                </svg>
+              </div>
+
+              <input
+                type="date"
+                id="fechaInicio"
+                name="fechaInicio"
+                [ngModel]="fechaInicio()"
+                (ngModelChange)="fechaInicio.set($event)"
+                (click)="$any($event.target).showPicker?.()"
+                class="input-date"
+              />
+            </div>
+
+            <p class="helper-text">Fecha en la que entra en vigor el convenio.</p>
+          </div>
+
+          <!-- 4. FECHA DE VIGENCIA -->
+          <div class="form-group">
+            <div class="flex items-center justify-between">
+              <label for="fechaVigencia" class="label">Fecha de Vigencia</label>
+              <span class="badge-optional">Opcional</span>
+            </div>
+
+            <div class="relative flex items-center">
+              <div class="calendar-icon">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                </svg>
+              </div>
+
+              <input
+                type="date"
+                id="fechaVigencia"
+                name="fechaVigencia"
+                [ngModel]="fechaVigencia()"
+                (ngModelChange)="fechaVigencia.set($event)"
+                (click)="$any($event.target).showPicker?.()"
+                class="input-date"
+              />
+            </div>
+
+            <p class="helper-text">Fecha límite o expiración del convenio.</p>
+          </div>
+
+        </div>
+
+        <!-- 5. BOTÓN EJECUTAR + Acciones secundarias -->
+        <div class="actions-footer">
+          <div class="validation-note">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+            <span>Los datos se validarán en tiempo real</span>
+          </div>
+
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              (click)="limpiarFormulario()"
+              class="btn-secondary"
+            >
+              Limpiar
+            </button>
+
+            <button
+              type="button"
+              (click)="onEjecutar()"
+              class="btn-primary group"
+            >
+              <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+              </svg>
+              <span>Ejecutar</span>
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+
+</div>

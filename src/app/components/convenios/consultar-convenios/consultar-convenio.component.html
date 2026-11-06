@@ -1,0 +1,113 @@
+<div class="convenios-card">
+  <!-- Encabezado con Título y Conteo -->
+  <div class="header">
+    <div>
+      <h2 class="title">Convenios en la Plataforma</h2>
+      <p class="subtitle">Registro actualizado en tiempo real</p>
+    </div>
+    <div>
+      <span class="badge-count">
+        Mostrando {{ conveniosFiltrados().length }} de {{ convenios().length }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Sección de Filtros de Búsqueda -->
+  <div class="filters-container">
+    <!-- Filtro por Código de Folio -->
+    <div class="filter-group sm:w-64">
+      <label class="label">Buscar por Folio</label>
+      <div class="input-wrapper">
+        <span class="icon">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </span>
+        <input 
+          type="search"
+          [ngModel]="folioFiltro()"
+          (ngModelChange)="folioFiltro.set($event)"
+          placeholder="Ej: 1024 o FOL-001..." 
+          class="input"
+        />
+      </div>
+    </div>
+
+    <!-- Filtro por Nombre de Convenio -->
+    <div class="filter-group sm:w-72">
+      <label class="label">Buscar por Nombre de Convenio</label>
+      <div class="input-wrapper">
+        <span class="icon">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </span>
+        <input 
+          type="search"
+          [ngModel]="nombreFiltro()"
+          (ngModelChange)="nombreFiltro.set($event)"
+          placeholder="Ej: Convenio Marco..." 
+          class="input"
+        />
+      </div>
+    </div>
+
+    <!-- Botón para Limpiar Filtros -->
+    @if (folioFiltro() || nombreFiltro()) {
+      <button 
+        (click)="limpiarFiltros()"
+        type="button"
+        class="btn-clear">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        Limpiar filtros
+      </button>
+    }
+  </div>
+
+  <!-- Tabla de Resultados -->
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Folio</th>
+          <th scope="col">Convenio</th>
+          <th scope="col">Descripción</th>
+          <th scope="col">F. Inicio</th>
+          <th scope="col">F. Vigencia</th>
+          <th scope="col" class="text-center">Estatus</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of conveniosFiltrados(); track c.id) {
+          <tr>
+            <td class="td-folio">{{ c.id }}</td>
+            <td class="td-nombre">{{ c.nombre }}</td>
+            <td class="td-descripcion" [title]="c.descripcion">{{ c.descripcion }}</td>
+            <td class="td-fecha">{{ c.fechaInicio ? (c.fechaInicio | date:'dd/MM/yyyy') : 'No definida' }}</td>
+            <td class="td-fecha">{{ c.fechaFin ? (c.fechaFin | date:'dd/MM/yyyy') : 'Indefinida' }}</td>
+            <td class="td-estatus">
+              <span class="badge-status">
+                <span class="dot"></span>
+                {{ c.estatus }}
+              </span>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="td-empty">
+              <p>
+                @if (folioFiltro() || nombreFiltro()) {
+                  No se encontraron convenios que coincidan con los filtros aplicados.
+                } @else {
+                  No hay convenios registrados.
+                }
+              </p>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

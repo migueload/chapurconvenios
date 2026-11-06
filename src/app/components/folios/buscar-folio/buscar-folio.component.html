@@ -1,0 +1,423 @@
+<div class="buscar-folio-wrapper">
+
+  <!-- Header / Navigation Breadcrumb -->
+  <div class="breadcrumb-header">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <nav class="breadcrumb-nav">
+        <a routerLink="/principal" class="link-home">Plataforma Chapur</a>
+        <span class="separator">/</span>
+        <span class="current-section">Folios</span>
+        <span class="separator">/</span>
+        <span class="active-page">Buscar Folio</span>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a routerLink="/principal" class="btn-back">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span>Volver al Inicio</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-6 w-full space-y-6">
+
+    <!-- Notificación de Error -->
+    @if (errorMessage()) {
+      <div class="alert-error">
+        <div class="flex items-start gap-3.5">
+          <div class="icon-box-error">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="alert-error-title">Error en la Búsqueda</h3>
+            <p class="alert-error-message">{{ errorMessage() }}</p>
+          </div>
+        </div>
+
+        <button type="button" (click)="errorMessage.set(null)" class="btn-close-error" title="Cerrar notificación">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    }
+
+    <!-- Card de Búsqueda -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="flex items-center gap-2.5">
+          <span class="dot-indicator"></span>
+          <h2 class="card-title">Búsqueda de Folios por Código</h2>
+        </div>
+        <span class="module-tag">Módulo RED+ Chapur</span>
+      </div>
+
+      <form (submit)="$event.preventDefault(); onBuscar()" class="form-body">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+          
+          <!-- Input Código del Folio -->
+          <div class="md:col-span-8 form-group">
+            <label for="codigoFolio" class="label">
+              Código del Folio <span class="required">*</span>
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                id="codigoFolio"
+                name="codigoFolio"
+                [ngModel]="codigoFolio()"
+                (ngModelChange)="codigoFolio.set($event); errorInput.set(false)"
+                placeholder="Ej. FYA269941"
+                class="input pl-10 uppercase"
+                [class.input-error]="errorInput()"
+                autocomplete="off"
+              />
+            </div>
+            @if (errorInput()) {
+              <p class="error-text">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span>Por favor, ingresa el código del folio a consultar.</span>
+              </p>
+            } @else {
+              <p class="helper-text">Consulta detalles llamando a <code class="font-mono text-slate-600 bg-slate-100 px-1 py-0.5 rounded">/api/promociones/v1/folios?folio=&#123;folio&#125;</code></p>
+            }
+          </div>
+
+          <!-- Botones de Acción -->
+          <div class="md:col-span-4 flex items-center gap-2.5 justify-end">
+            <button
+              type="button"
+              (click)="onLimpiar()"
+              [disabled]="isLoading()"
+              class="btn-secondary"
+            >
+              Limpiar
+            </button>
+
+            <button
+              type="submit"
+              [disabled]="isLoading()"
+              class="btn-primary group"
+            >
+              @if (isLoading()) {
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Buscando...</span>
+              } @else {
+                <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <span>Buscar Folio</span>
+              }
+            </button>
+          </div>
+
+        </div>
+      </form>
+    </div>
+
+    <!-- Estado de Carga Skeleton -->
+    @if (isLoading()) {
+      <div class="space-y-4">
+        <div class="bg-white rounded-2xl border border-blue-100 p-6 shadow-sm animate-pulse space-y-4">
+          <div class="h-6 bg-slate-200 rounded w-1/3"></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="h-20 bg-slate-100 rounded-xl"></div>
+            <div class="h-20 bg-slate-100 rounded-xl"></div>
+            <div class="h-20 bg-slate-100 rounded-xl"></div>
+          </div>
+          <div class="h-32 bg-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+    }
+
+    <!-- Resultados Encontrados -->
+    @if (!isLoading() && resultados().length > 0) {
+      <div class="space-y-6">
+
+        <!-- Si hay múltiples resultados, mostrar tabla resumen de selección -->
+        @if (resultados().length > 1) {
+          <div class="table-card">
+            <div class="table-card-header">
+              <div>
+                <h3 class="table-title">Folios Encontrados ({{ resultados().length }})</h3>
+                <p class="table-subtitle">Selecciona uno para ver el detalle de su convenio y ofertas</p>
+              </div>
+            </div>
+            <div class="table-scroll-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Folio</th>
+                    <th>Estatus</th>
+                    <th>Vigencia</th>
+                    <th>Convenio</th>
+                    <th>Ofertas</th>
+                    <th class="text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of resultados(); track item.id) {
+                    <tr class="table-row cursor-pointer" [class.bg-red-50]="folioSeleccionado()?.id === item.id" (click)="seleccionarFolio(item)">
+                      <td class="td-id">#{{ item.id }}</td>
+                      <td class="td-folio">
+                        <span class="folio-tag">{{ item.folio }}</span>
+                      </td>
+                      <td class="td-status">
+                        <span class="badge-status-active">
+                          <span class="status-dot-active"></span>
+                          {{ item.estatus }}
+                        </span>
+                      </td>
+                      <td class="td-fecha">{{ item.vigencia ? (item.vigencia | date:'dd/MM/yyyy') : '-' }}</td>
+                      <td class="font-semibold text-slate-700">{{ item.datosConvenio?.nombre || 'Sin convenio' }}</td>
+                      <td>
+                        <span class="badge-count">{{ item.datosConvenio?.ofertas?.length || 0 }} oferta(s)</span>
+                      </td>
+                      <td class="text-right">
+                        <button type="button" class="btn-select">Ver Detalle</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- Detalle del Folio Seleccionado -->
+        @if (folioSeleccionado(); as folio) {
+          
+          <!-- Encabezado Principal del Folio -->
+          <div class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+            <div class="p-6 bg-linear-to-r from-slate-900 via-slate-800 to-neutral-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs uppercase tracking-wider font-semibold text-red-400">Folio Activo</span>
+                  <span class="text-xs font-mono text-slate-400">• ID Interno: #{{ folio.id }}</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wider font-mono text-white flex items-center gap-3">
+                  {{ folio.folio }}
+                </h1>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <!-- Estatus Badge -->
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>{{ folio.estatus }}</span>
+                </div>
+
+                <!-- Vigencia Badge -->
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-slate-200 text-xs font-medium">
+                  <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                  </svg>
+                  <span>Vence: <strong class="text-white">{{ folio.vigencia ? (folio.vigencia | date:'dd/MM/yyyy') : 'No especificada' }}</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Datos del Convenio Asociado -->
+            @if (folio.datosConvenio; as convenio) {
+              <div class="p-6 border-b border-slate-100 bg-slate-50/50">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                    </svg>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Convenio Asociado</h3>
+                  </div>
+                  <span class="text-xs font-mono font-bold text-slate-500 bg-slate-200/80 px-2.5 py-0.5 rounded-full">
+                    ID Convenio: #{{ convenio.id }}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <!-- Nombre del Convenio -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nombre del Convenio</div>
+                    <div class="text-sm font-bold text-slate-800 mt-1 truncate" [title]="convenio.nombre">{{ convenio.nombre }}</div>
+                  </div>
+
+                  <!-- Periodo del Convenio -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Periodo Vigencia</div>
+                    <div class="text-xs font-mono font-semibold text-slate-700 mt-1">
+                      {{ convenio.fechaInicio ? (convenio.fechaInicio | date:'dd/MM/yyyy') : '-' }} al {{ convenio.fechaFin ? (convenio.fechaFin | date:'dd/MM/yyyy') : '-' }}
+                    </div>
+                  </div>
+
+                  <!-- Usuario creador -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Creado por</div>
+                    <div class="text-xs font-mono font-semibold text-slate-700 mt-1">
+                      ID: [{{ convenio.idUsuario }}]
+                    </div>
+                  </div>
+
+                  <!-- Estatus Convenio -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Estatus Convenio</div>
+                      <div class="text-xs font-bold text-emerald-600 mt-1">{{ convenio.estatus }}</div>
+                    </div>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                  </div>
+                </div>
+
+                <!-- Descripción del Convenio -->
+                @if (convenio.descripcion) {
+                  <div class="mt-3 bg-white p-3 rounded-xl border border-slate-200 text-xs text-slate-600">
+                    <strong class="text-slate-800 font-semibold">Descripción:</strong> {{ convenio.descripcion }}
+                  </div>
+                }
+              </div>
+
+              <!-- Ofertas Vinculadas al Convenio -->
+              <div class="p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">
+                        Ofertas Vinculadas
+                      </h3>
+                      <p class="text-[11px] text-slate-500">Promociones y beneficios asignados a este folio</p>
+                    </div>
+                    <span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 border border-red-200">
+                      {{ convenio.ofertas?.length || 0 }} Oferta(s)
+                    </span>
+                  </div>
+
+                  <!-- Filtro de Ofertas -->
+                  @if ((convenio.ofertas?.length || 0) > 4) {
+                    <div class="relative w-full sm:w-56">
+                      <input
+                        type="text"
+                        [ngModel]="filtroOfertas()"
+                        (ngModelChange)="filtroOfertas.set($event)"
+                        placeholder="Filtrar por ID oferta..."
+                        class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white placeholder-slate-400 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                      />
+                      <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                      </svg>
+                    </div>
+                  }
+                </div>
+
+                <!-- Grid de Ofertas -->
+                @if (ofertasFiltradas().length > 0) {
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @for (oferta of ofertasFiltradas(); track oferta.idOferta) {
+                      <div class="flex flex-col gap-2 p-3.5 bg-slate-50 hover:bg-red-50/40 rounded-xl border border-slate-200 hover:border-red-200 transition-colors group">
+                        <div class="flex items-center justify-between">
+                          <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-400 group-hover:text-red-600 group-hover:border-red-200 shrink-0">
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0119.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 004.5 10.5a7.464 7.464 0 01-1.15 3.993m1.989 3.559A11.209 11.209 0 008.25 10.5a3.75 3.75 0 117.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+                              </svg>
+                            </div>
+                            <span class="text-xs font-mono font-bold text-slate-800 group-hover:text-red-700">ID: #{{ oferta.idOferta }}</span>
+                          </div>
+                          @if (oferta.foliofer) {
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 font-semibold">{{ oferta.foliofer }}</span>
+                          }
+                        </div>
+
+                        @if (oferta.descripcion) {
+                          <p class="text-xs font-medium text-slate-700 line-clamp-2" [title]="oferta.descripcion">
+                            {{ oferta.descripcion }}
+                          </p>
+                        }
+
+                        <div class="flex items-center gap-2 mt-auto pt-1 text-[11px] text-slate-500 flex-wrap">
+                          @if (oferta.pordescto) {
+                            <span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              {{ oferta.pordescto *100 }}% desc.
+                            </span>
+                          }
+                          @if (oferta.importe) {
+                            <span class="font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                              ${{ oferta.importe }}
+                            </span>
+                          }
+                          @if (oferta.fecfin) {
+                            <span class="text-[10px] text-slate-400 font-mono">
+                              Vence: {{ oferta.fecfin }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="text-center py-6 text-slate-400 text-xs">
+                    No se encontraron ofertas que coincidan con el filtro.
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="p-6 text-center text-slate-400 text-xs">
+                Este folio no tiene un convenio asignado actualmente.
+              </div>
+            }
+
+          </div>
+
+        }
+
+      </div>
+    }
+
+    <!-- Estado Vacío (Sin Búsqueda o Sin Resultados) -->
+    @if (!isLoading() && resultados().length === 0) {
+      <div class="bg-white rounded-2xl border border-blue-100 p-12 text-center shadow-sm">
+        @if (hasSearched()) {
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v16.5c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9zm3.75 11.625a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">No se encontró el folio</h3>
+          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            No existen folios registrados con el código ingresado. Verifica el código e intenta nuevamente.
+          </p>
+        } @else {
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Listo para buscar</h3>
+          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            Ingresa un código de folio (ej. <code class="font-mono text-red-600 bg-red-50 px-1 py-0.5 rounded">FYA269941</code>) y haz clic en "Buscar Folio" para ver su información y convenio.
+          </p>
+        }
+      </div>
+    }
+
+  </div>
+
+</div>

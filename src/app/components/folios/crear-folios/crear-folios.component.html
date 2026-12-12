@@ -50,6 +50,24 @@
       </div>
     }
 
+    <!-- Mensaje de Error de API -->
+    @if (errorApi()) {
+      <div class="alert-error" role="alert">
+        <div class="flex items-start gap-3.5">
+          <div>
+            <h3 class="alert-title">Error en la operación</h3>
+            <p class="alert-message">{{ errorApi() }}</p>
+          </div>
+        </div>
+
+        <button type="button" (click)="cerrarAlerta()" class="btn-close-alert" title="Cerrar notificación">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    }
+
     <!-- Card Principal del Formulario -->
     <div class="form-card">
 
@@ -65,51 +83,229 @@
       <!-- Form Body -->
       <form (submit)="$event.preventDefault(); onEjecutar()" class="form-body">
 
-        <!-- Fila 1: ID Convenio y Prefijo -->
+        <!-- Selector Visual: Tipo de Generación -->
+        <div class="form-group">
+          <label class="label">
+            Tipo de Generación <span class="required">*</span>
+          </label>
+
+          <div class="generation-mode-grid" role="radiogroup" aria-label="Tipo de generación de folios">
+            <label
+              class="mode-option"
+              [class.mode-option--active]="tipoGeneracion() === 'automatica'"
+            >
+              <input
+                type="radio"
+                name="tipoGeneracion"
+                value="automatica"
+                class="sr-only"
+                [checked]="tipoGeneracion() === 'automatica'"
+                (change)="onTipoGeneracionChange('automatica')"
+              />
+              <span class="mode-option__radio">
+                <span class="mode-option__radio-dot"></span>
+              </span>
+              <span class="mode-option__content">
+                <span class="mode-option__title">Generación Automática</span>
+                <span class="mode-option__desc">Genera folios secuenciales según la cantidad indicada.</span>
+              </span>
+            </label>
+
+            <label
+              class="mode-option"
+              [class.mode-option--active]="tipoGeneracion() === 'nomina'"
+            >
+              <input
+                type="radio"
+                name="tipoGeneracion"
+                value="nomina"
+                class="sr-only"
+                [checked]="tipoGeneracion() === 'nomina'"
+                (change)="onTipoGeneracionChange('nomina')"
+              />
+              <span class="mode-option__radio">
+                <span class="mode-option__radio-dot"></span>
+              </span>
+              <span class="mode-option__content">
+                <span class="mode-option__title">Generación por ID Nómina de Empleado</span>
+                <span class="mode-option__desc">Asocia folios a partir de un listado en Excel.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Carga de Archivo Excel y Descarga de Plantilla (solo cuando se selecciona ID Nómina) -->
+        @if (tipoGeneracion() === 'nomina') {
+          <div class="excel-upload-box space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <label for="archivoNomina" class="label">
+                  Archivo de ID Nómina (Excel) <span class="required">*</span>
+                </label>
+                <span class="badge-format">.XLSX, .XLS, .CSV</span>
+              </div>
+
+              <button
+                type="button"
+                (click)="descargarPlantillaNomina()"
+                [disabled]="descargandoPlantilla()"
+                class="btn-action-outline text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
+                title="Descargar plantilla base nomina.xlsx"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                <span>{{ descargandoPlantilla() ? 'Descargando...' : 'Descargar plantilla (nomina.xlsx)' }}</span>
+              </button>
+            </div>
+
+            <!-- Guía visual de cómo debe estructurarse el archivo antes de cargarlo -->
+            <div class="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-600 space-y-2">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <span class="font-semibold text-slate-700">
+                  1. Descarga la plantilla, llénala con los IDs de nómina y súbela aquí:
+                </span>
+                <span class="text-slate-500">La fila 1 se toma como encabezado</span>
+              </div>
+
+              <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700">
+                      <th class="py-1.5 px-3 font-semibold border-b border-slate-200">Columna A (ID Nómina)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100">
+                      <td class="py-1.5 px-3 font-mono text-slate-600">10045</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-3 font-mono text-slate-600">10046</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2. Cargar archivo ya llenado -->
+            <label
+              for="archivoNomina"
+              class="excel-dropzone"
+              [class.excel-dropzone--dragging]="arrastrandoArchivo()"
+              [class.input-error]="errorArchivo()"
+              (dragover)="onDragOverArchivo($event)"
+              (dragleave)="onDragLeaveArchivo($event)"
+              (drop)="onDropArchivo($event)"
+            >
+              <input
+                id="archivoNomina"
+                name="archivoNomina"
+                type="file"
+                accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                class="sr-only"
+                (change)="onArchivoSeleccionado($event)"
+              />
+
+              <div class="excel-dropzone__icon">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                </svg>
+              </div>
+
+              @if (archivoNomina(); as archivo) {
+                <div class="excel-dropzone__text">
+                  <span class="excel-dropzone__cta font-medium text-slate-800">{{ archivo.name }}</span>
+                  <span class="excel-dropzone__hint">
+                    {{ (archivo.size / 1024) | number:'1.1-1' }} KB · Listo para enviar como <code class="font-mono">archivo</code>
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="quitarArchivoNomina($event)"
+                  class="btn-secondary text-xs py-1 px-2.5"
+                >
+                  Quitar
+                </button>
+              } @else {
+                <div class="excel-dropzone__text">
+                  <span class="excel-dropzone__cta">Haz clic para cargar tu archivo de nómina ya llenado</span>
+                  <span class="excel-dropzone__hint">o arrastra aquí el archivo (.xlsx, .xls, .csv)</span>
+                </div>
+
+                <span class="excel-dropzone__btn">Examinar</span>
+              }
+            </label>
+
+            @if (errorArchivo()) {
+              <p class="error-text">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span>Por favor, adjunta el archivo de nómina llenado (.xlsx, .xls o .csv).</span>
+              </p>
+            }
+          </div>
+        }
+
+        <!-- Fila 1: Convenio y Prefijo (Obligatorios en ambos modos) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          
-          <!-- 1. ID DEL CONVENIO -->
+
+          <!-- 1. CONVENIO -->
           <div class="form-group">
             <label for="idConvenio" class="label">
-              Id del Convenio <span class="required">*</span>
+              Convenio <span class="required">*</span>
             </label>
             <div class="relative">
-              <input
-                type="text"
+              <select
                 id="idConvenio"
                 name="idConvenio"
                 [ngModel]="idConvenio()"
-                (ngModelChange)="idConvenio.set($event); errorIdConvenio.set(false)"
-                placeholder="Ej. 101"
+                (ngModelChange)="idConvenio.set($event ? +$event : null); errorIdConvenio.set(false)"
+                [disabled]="cargandoConvenios()"
                 class="input"
                 [class.input-error]="errorIdConvenio()"
-                autocomplete="off"
-              />
+              >
+                <option [ngValue]="null">
+                  {{ cargandoConvenios() ? 'Cargando convenios...' : 'Selecciona un convenio' }}
+                </option>
+                @for (convenio of convenios(); track convenio.id) {
+                  <option [ngValue]="convenio.id">{{ convenio.nombre }}</option>
+                }
+              </select>
             </div>
             @if (errorIdConvenio()) {
               <p class="error-text">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                 </svg>
-                <span>Por favor, ingresa el Id del convenio.</span>
+                <span>Por favor, selecciona un convenio.</span>
               </p>
             }
           </div>
 
-          <!-- 2. PREFIJO DE FOLIOS -->
+          <!-- 2. PREFIJO DE FOLIOS (3 letras por ahora) -->
           <div class="form-group">
-            <label for="prefijo" class="label">
-              Prefijo de Folios <span class="required">*</span>
-            </label>
+            <div class="flex items-center justify-between">
+              <label for="prefijo" class="label">
+                Prefijo de Folios <span class="required">*</span>
+              </label>
+              <span class="text-xs text-slate-400">
+                {{ prefijo().length }}/{{ longitudPrefijo }} letras
+              </span>
+            </div>
             <div class="relative">
               <input
                 type="text"
                 id="prefijo"
                 name="prefijo"
-                [ngModel]="prefijo()"
-                (ngModelChange)="prefijo.set($event); errorPrefijo.set(false)"
-                placeholder="Ej. ABC"
-                class="input"
+                inputmode="text"
+                [value]="prefijo()"
+                (keydown)="onPrefijoKeyDown($event)"
+                (input)="onPrefijoInput($event)"
+                [attr.maxlength]="longitudPrefijo"
+                placeholder="Ej. CRD"
+                class="input uppercase"
                 [class.input-error]="errorPrefijo()"
                 autocomplete="off"
               />
@@ -119,45 +315,52 @@
                 <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                 </svg>
-                <span>Por favor, ingresa el prefijo.</span>
+                <span>{{ mensajeErrorPrefijo() }}</span>
               </p>
+            } @else {
+              <p class="helper-text">Solo letras, exactamente {{ longitudPrefijo }} caracteres.</p>
             }
           </div>
 
         </div>
 
-        <!-- Fila 2: Cantidad y Fecha Vigencia -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+        <!-- Fila 2: Cantidad (solo en generación automática) y Fecha Vigencia -->
+        <div
+          class="grid grid-cols-1 gap-5 pt-2"
+          [class.md:grid-cols-2]="tipoGeneracion() === 'automatica'"
+        >
 
-          <!-- 3. CANTIDAD DE FOLIOS -->
-          <div class="form-group">
-            <label for="cantidad" class="label">
-              Cantidad de Folios <span class="required">*</span>
-            </label>
-            <div class="relative">
-              <input
-                type="number"
-                id="cantidad"
-                name="cantidad"
-                [ngModel]="cantidad()"
-                (ngModelChange)="cantidad.set($event); errorCantidad.set(false)"
-                placeholder="Ej. 250"
-                class="input"
-                [class.input-error]="errorCantidad()"
-                autocomplete="off"
-              />
+          <!-- 3. CANTIDAD DE FOLIOS (Solo visible en generación automática) -->
+          @if (tipoGeneracion() === 'automatica') {
+            <div class="form-group">
+              <label for="cantidad" class="label">
+                Cantidad de Folios <span class="required">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="cantidad"
+                  name="cantidad"
+                  [ngModel]="cantidad()"
+                  (ngModelChange)="cantidad.set($event); errorCantidad.set(false)"
+                  placeholder="Ej. 250"
+                  class="input"
+                  [class.input-error]="errorCantidad()"
+                  autocomplete="off"
+                />
+              </div>
+              @if (errorCantidad()) {
+                <p class="error-text">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                  </svg>
+                  <span>Por favor, ingresa la cantidad de folios.</span>
+                </p>
+              }
             </div>
-            @if (errorCantidad()) {
-              <p class="error-text">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                </svg>
-                <span>Por favor, ingresa la cantidad de folios.</span>
-              </p>
-            }
-          </div>
+          }
 
-          <!-- 4. FECHA DE VIGENCIA -->
+          <!-- 4. FECHA DE VIGENCIA (Siempre opcional) -->
           <div class="form-group">
             <div class="flex items-center justify-between">
               <label for="fechaVigencia" class="label">Fecha de Vigencia</label>
@@ -207,8 +410,7 @@
             </button>
 
             <button
-              type="button"
-              (click)="onEjecutar()"
+              type="submit"
               [disabled]="ejecutando()"
               class="btn-primary group"
             >

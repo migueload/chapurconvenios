@@ -1,9 +1,12 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FoliosService } from '../../../services/folios.service';
 import { FoliosResponse } from '../../../modelos/folios.interface';
+// Ajusta la ruta e interfaz según tu proyecto:
+import { ConveniosService } from '../../../services/convenios.service';
+import { DatosConvenio } from '../../../modelos/folios.interface';
 
 @Component({
   selector: 'app-exportar-folios',
@@ -12,11 +15,16 @@ import { FoliosResponse } from '../../../modelos/folios.interface';
   templateUrl: './exportar-folios.component.html',
   styleUrl: './exportar-folios.component.scss',
 })
-export class ExportarFoliosComponent {
+export class ExportarFoliosComponent implements OnInit {
   private readonly foliosService = inject(FoliosService);
+  private readonly conveniosService = inject(ConveniosService);
 
-  // Estados de búsqueda
-  protected readonly idFolio = signal<string>('1');
+  // Catálogo de convenios y selección interna por ID
+  protected readonly convenios = signal<DatosConvenio[]>([]);
+  protected readonly isLoadingConvenios = signal<boolean>(false);
+  protected readonly convenioIdSeleccionado = signal<number | string | ''>('');
+
+  // Estados de búsqueda y resultados
   protected readonly folios = signal<FoliosResponse[]>([]);
   protected readonly isLoading = signal<boolean>(false);
   protected readonly hasSearched = signal<boolean>(false);
@@ -27,32 +35,77 @@ export class ExportarFoliosComponent {
   protected readonly filtroTexto = signal<string>('');
   protected readonly copiado = signal<boolean>(false);
 
-  // Folios computados aplicando el filtro de texto
+  ngOnInit(): void {
+    this.cargarConvenios();
+  }
+
+  private cargarConvenios(): void {
+    this.isLoadingConvenios.set(true);
+    // Ajusta el método según tu ConveniosService (ej. listarConvenios / obtenerConvenios / getAll)
+    this.conveniosService.consultarConvenios().subscribe({
+      next: (data) => {
+        const lista = Array.isArray(data) ? data : [];
+        this.convenios.set(lista);
+        this.isLoadingConvenios.set(false);
+      },
+      error: (err) => {
+        console.error('Error al cargar convenios:', err);
+        this.convenios.set([]);
+        this.isLoadingConvenios.set(false);
+        this.errorMessage.set('No se pudieron cargar los convenios disponibles.');
+      },
+    });
+  }
+
+  protected getFolioCodigo(f: FoliosResponse): string {
+    return f.FOLIO ?? f.folio ?? '';
+  }
+
+  protected getFechaRegistro(f: FoliosResponse): string | number | null | undefined {
+    return f.FECHA_REGISTRO ?? f.fechaRegistro;
+  }
+
+  protected getFechaInicio(f: FoliosResponse): string | number | null | undefined {
+    return f.FECHA_INICIO ?? f.fechaInicio;
+  }
+
+  protected getFechaFin(f: FoliosResponse): string | number | null | undefined {
+    return f.FECHA_FIN ?? f.fechaFin;
+  }
+
+  protected getEstatus(f: FoliosResponse): string {
+    return (f.ESTATUS ?? f.estatus ?? f.status ?? '').trim();
+  }
+
+  protected getConvenioId(f: FoliosResponse): string {
+    const val = f.CONVENIO_ID ?? f.id;
+    return val !== null && val !== undefined ? String(val) : '';
+  }
+
   protected readonly foliosFiltrados = computed(() => {
     const term = this.filtroTexto().toLowerCase().trim();
     const list = this.folios();
     if (!term) return list;
 
     return list.filter((f) => {
-      const matchFolio = f.folio?.toLowerCase().includes(term);
-      const matchId = String(f.id).includes(term);
-      const matchEstatus = (f.estatus || f.status || '').toLowerCase().includes(term);
+      const matchFolio = this.getFolioCodigo(f).toLowerCase().includes(term);
+      const matchConvenio = this.getConvenioId(f).toLowerCase().includes(term);
+      const matchEstatus = this.getEstatus(f).toLowerCase().includes(term);
       const matchCliente = f.idCliente ? String(f.idCliente).toLowerCase().includes(term) : false;
-      return matchFolio || matchId || matchEstatus || matchCliente;
+      return matchFolio || matchConvenio || matchEstatus || matchCliente;
     });
   });
 
-  // Métricas rápidas
   protected readonly totalCount = computed(() => this.folios().length);
   protected readonly activosCount = computed(
-    () => this.folios().filter((f) => (f.estatus || f.status)?.toUpperCase() === 'ACTIVO').length
+    () => this.folios().filter((f) => this.getEstatus(f).toUpperCase() === 'ACTIVO').length
   );
 
   /**
-   * Ejecuta la consulta al servicio mspromociones
+   * Ejecuta la consulta enviando internamente el ID del convenio seleccionado
    */
   protected onConsultar(): void {
-    const id = this.idFolio().trim();
+    const id = String(this.convenioIdSeleccionado() ?? '').trim();
     if (!id) {
       this.errorInput.set(true);
       return;
@@ -74,7 +127,7 @@ export class ExportarFoliosComponent {
         const mensaje =
           err?.error?.message ||
           err?.message ||
-          `No se pudo obtener información para el ID "${id}". Verifica que el servicio esté disponible en el puerto 8087.`;
+          `No se pudo obtener información para el convenio seleccionado (ID "${id}").`;
         this.errorMessage.set(mensaje);
         this.folios.set([]);
         this.isLoading.set(false);
@@ -83,10 +136,10 @@ export class ExportarFoliosComponent {
   }
 
   /**
-   * Limpia el formulario y los resultados
+   * Limpia la selección y los resultados
    */
   protected onLimpiar(): void {
-    this.idFolio.set('');
+    this.convenioIdSeleccionado.set('');
     this.folios.set([]);
     this.hasSearched.set(false);
     this.errorInput.set(false);
@@ -101,15 +154,22 @@ export class ExportarFoliosComponent {
     const lista = this.foliosFiltrados();
     if (!lista || lista.length === 0) return;
 
-    const encabezados = ['FOLIO_CONVENIO_ID', 'FOLIO', 'FECHA_REGISTRO', 'FECHA_INICIO', 'FECHA_FIN', 'ESTATUS'];
+    const encabezados = [
+      'FOLIO',
+      'FECHA_REGISTRO',
+      'FECHA_INICIO',
+      'FECHA_FIN',
+      'CONVENIO_ID',
+      'ESTATUS',
+    ];
+
     const filas = lista.map((f) => [
-      f.id,
-      `"${f.folio || ''}"`,
-       `"${f.fechaRegistro || ''}"`,
-      `"${f.fechaInicio || ''}"`,
-      `"${f.fechaFin || ''}"`,
-      `"${f.estatus || f.status || ''}"`,
-     
+      `"${this.getFolioCodigo(f)}"`,
+      `"${this.getFechaRegistro(f) ?? ''}"`,
+      `"${this.getFechaInicio(f) ?? ''}"`,
+      `"${this.getFechaFin(f) ?? ''}"`,
+      `"${this.getConvenioId(f)}"`,
+      `"${this.getEstatus(f)}"`,
     ]);
 
     const csvContent =
@@ -121,7 +181,7 @@ export class ExportarFoliosComponent {
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `folios_exportados_${this.idFolio() || 'consulta'}_${new Date().toISOString().slice(0, 10)}.csv`
+      `folios_exportados_${this.convenioIdSeleccionado() || 'consulta'}_${new Date().toISOString().slice(0, 10)}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -139,7 +199,7 @@ export class ExportarFoliosComponent {
     const texto = lista
       .map(
         (f) =>
-          `ID: ${f.id} | Folio: ${f.folio} | Registro: ${f.fechaRegistro} | Vigencia: ${f.fechaInicio} a ${f.fechaFin} | Estatus: ${f.estatus || f.status} | Cliente: ${f.idCliente ?? 'N/A'}`
+          `Folio: ${this.getFolioCodigo(f)} | Convenio: ${this.getConvenioId(f) || 'N/A'} | Registro: ${this.getFechaRegistro(f) ?? '-'} | Vigencia: ${this.getFechaInicio(f) ?? '-'} a ${this.getFechaFin(f) ?? '-'} | Estatus: ${this.getEstatus(f) || 'N/A'}`
       )
       .join('\n');
 

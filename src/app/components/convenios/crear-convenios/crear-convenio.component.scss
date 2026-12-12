@@ -1,4 +1,5 @@
-@import "tailwindcss";
+@reference "tailwindcss";
+
 
 .crear-convenio-wrapper {
   @apply w-full flex flex-col justify-start pb-16;

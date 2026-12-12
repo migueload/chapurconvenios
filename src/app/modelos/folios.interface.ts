@@ -7,6 +7,14 @@ export interface FoliosResponse {
   estatus: string;
   status?: string;
   idCliente?: string | number | null;
+
+  // Campos devueltos por /exportar/{id}
+  FOLIO?: string;
+  FECHA_REGISTRO?: string | null;
+  FECHA_INICIO?: string | null;
+  FECHA_FIN?: string | number | null;
+  CONVENIO_ID?: number | null;
+  ESTATUS?: string | null;
 }
 
 export interface OfertaConvenio {
@@ -62,4 +70,26 @@ export interface BuscarFolioResponse {
   estatus: string;
   vigencia?: string;
   datosConvenio?: DatosConvenio;
+}
+
+export interface CrearFoliosRequest {
+  idConvenio: number;
+  prefijo: string;
+  cantidad?: number | null;
+  vigencia?: string;
+}
+
+export interface GenerarFoliosAutomaticoPayload {
+  idConvenio: number;
+  prefijo: string;
+  cantidad: number | null;
+  vigencia: string;
+}
+
+export interface GenerarFoliosNominaPayload {
+  idConvenio: number;
+  prefijo: string;
+  cantidad?: number | null;
+  vigencia: string;
+  archivo: File;
 }

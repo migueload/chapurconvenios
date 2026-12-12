@@ -42,6 +42,18 @@
           </div>
         </div>
 
+        <!-- Mensaje de Error de API -->
+        @if (errorApi()) {
+          <div class="alert-error" role="alert">
+            <p class="alert-message">{{ errorApi() }}</p>
+            <button type="button" (click)="cerrarAlerta()" class="btn-close-alert" title="Cerrar notificación">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        }
+
         <button type="button" (click)="cerrarAlerta()" class="btn-close-alert" title="Cerrar notificación">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -184,20 +196,25 @@
             <button
               type="button"
               (click)="limpiarFormulario()"
+              [disabled]="cargando()"
               class="btn-secondary"
             >
               Limpiar
             </button>
 
             <button
-              type="button"
-              (click)="onEjecutar()"
+              type="submit"
+              [disabled]="cargando()"
               class="btn-primary group"
             >
-              <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-              </svg>
-              <span>Ejecutar</span>
+              @if (cargando()) {
+                <span>Guardando...</span>
+              } @else {
+                <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                </svg>
+                <span>Ejecutar</span>
+              }
             </button>
           </div>
         </div>

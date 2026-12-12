@@ -25,11 +25,10 @@ export class AuthService {
     this.isDarkMode.update(prev => !prev);
   }
 
-  login(userId: string, branch: string): void {
+  login(userId: string): void {
     this.sessionUser.update(current => ({
       ...current,
-      id: userId.trim() || '1893762',
-      branch: branch || 'CHAPUR 63'
+      id: userId.trim() || '1893762'
     }));
   }
 

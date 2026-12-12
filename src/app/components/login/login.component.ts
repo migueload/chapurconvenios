@@ -17,22 +17,12 @@ export class LoginComponent {
   // Form fields (UI only, no business logic)
   protected username = signal('1893762');
   protected password = signal('');
-  protected selectedBranch = signal('CHAPUR 63');
   protected rememberMe = signal(false);
 
   // UI state
   protected showPassword = signal(false);
 
-  // Available branches / sucursales
-  protected readonly branches = [
-    'CHAPUR 63',
-    'CHAPUR CENTRO',
-    'CHAPUR PLAZA FIESTA',
-    'CHAPUR ALTABRISA',
-    'CHAPUR CANCÚN',
-    'CHAPUR NORTE',
-    'CHAPUR CORPORATIVO'
-  ];
+
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update(prev => !prev);
@@ -40,7 +30,7 @@ export class LoginComponent {
 
   protected onSubmit(event: Event): void {
     event.preventDefault();
-    this.authService.login(this.username(), this.selectedBranch());
+    this.authService.login(this.username());
     this.router.navigate(['/principal']);
   }
 }

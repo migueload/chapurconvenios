@@ -47,52 +47,54 @@
       </div>
     }
 
-    <!-- Card de Consulta por ID -->
+    <!-- Card de Consulta por Convenio -->
     <div class="form-card">
       <div class="card-header">
         <div class="flex items-center gap-2.5">
           <span class="dot-indicator"></span>
-          <h2 class="card-title">Consulta de Folios por ID</h2>
+          <h2 class="card-title">Consulta de Folios por Convenio</h2>
         </div>
         <span class="module-tag">Módulo RED+ Chapur</span>
       </div>
 
       <form (submit)="$event.preventDefault(); onConsultar()" class="form-body">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
-          
-          <!-- Input ID de Folio -->
+
+          <!-- Selector de Convenio (muestra nombre, envía ID internamente) -->
           <div class="md:col-span-8 form-group">
-            <label for="idFolio" class="label">
-              Id de Folio / Consulta <span class="required">*</span>
+            <label for="convenioSelect" class="label">
+              Convenio <span class="required">*</span>
             </label>
             <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                </svg>
-              </div>
-              <input
-                type="text"
-                id="idFolio"
-                name="idFolio"
-                [ngModel]="idFolio()"
-                (ngModelChange)="idFolio.set($event); errorInput.set(false)"
-                placeholder="Ej. 1"
-                class="input pl-10"
+              <select
+                id="convenioSelect"
+                name="convenioSelect"
+                [ngModel]="convenioIdSeleccionado()"
+                (ngModelChange)="convenioIdSeleccionado.set($event); errorInput.set(false)"
+                [disabled]="isLoadingConvenios() || isLoading()"
+                class="input"
                 [class.input-error]="errorInput()"
-                autocomplete="off"
-              />
+              >
+                <option value="">
+                  @if (isLoadingConvenios()) {
+                    Cargando convenios...
+                  } @else {
+                    Selecciona un convenio
+                  }
+                </option>
+                @for (conv of convenios(); track conv.id) {
+                  <option [value]="conv.id">{{ conv.nombre }}</option>
+                }
+              </select>
             </div>
             @if (errorInput()) {
               <p class="error-text">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                 </svg>
-                <span>Por favor, ingresa el Id de folio a consultar.</span>
+                <span>Por favor, selecciona un convenio para consultar sus folios.</span>
               </p>
-            } @else {
-              <p class="helper-text">Consulta folios llamando a <code class="font-mono text-slate-600 bg-slate-100 px-1 py-0.5 rounded">/api/promociones/v1/folios/exportar/&#123;id&#125;</code></p>
-            }
+            } 
           </div>
 
           <!-- Botones de Acción -->
@@ -108,7 +110,7 @@
 
             <button
               type="submit"
-              [disabled]="isLoading()"
+              [disabled]="isLoading() || isLoadingConvenios()"
               class="btn-primary group"
             >
               @if (isLoading()) {
@@ -204,7 +206,7 @@
               type="text"
               [ngModel]="filtroTexto()"
               (ngModelChange)="filtroTexto.set($event)"
-              placeholder="Filtrar por folio, estatus o cliente..."
+              placeholder="Filtrar por folio, convenio o estatus..."
               class="filter-input"
             />
             @if (filtroTexto()) {
@@ -227,13 +229,12 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th scope="col" class="w-16">ID</th>
               <th scope="col">Folio</th>
+              <th scope="col">Convenio ID</th>
               <th scope="col">Fecha Registro</th>
               <th scope="col">Fecha Inicio</th>
               <th scope="col">Fecha Fin</th>
               <th scope="col" class="text-center">Estatus</th>
-              <th scope="col">ID Cliente</th>
             </tr>
           </thead>
           <tbody>
@@ -241,55 +242,53 @@
               <!-- Skeleton Loader cuando está consultando -->
               @for (item of [1, 2, 3]; track item) {
                 <tr class="animate-pulse">
-                  <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-8"></div></td>
                   <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-28"></div></td>
+                  <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-16"></div></td>
                   <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-24"></div></td>
                   <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-24"></div></td>
                   <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-24"></div></td>
                   <td class="py-4 px-4 text-center"><div class="h-5 bg-slate-200 rounded-full w-20 mx-auto"></div></td>
-                  <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-16"></div></td>
                 </tr>
               }
             } @else {
-              @for (item of foliosFiltrados(); track item.id + '_' + item.folio) {
+              @for (item of foliosFiltrados(); track $index + '_' + getFolioCodigo(item)) {
                 <tr class="table-row">
-                  <td class="td-id">#{{ item.id }}</td>
                   <td class="td-folio">
-                    <span class="folio-tag">{{ item.folio }}</span>
+                    <span class="folio-tag">{{ getFolioCodigo(item) }}</span>
+                  </td>
+                  <td class="td-id">
+                    @if (getConvenioId(item)) {
+                      #{{ getConvenioId(item) }}
+                    } @else {
+                      <span class="text-slate-400">-</span>
+                    }
                   </td>
                   <td class="td-fecha">
-                    {{ item.fechaRegistro ? (item.fechaRegistro | date:'dd/MM/yyyy') : '-' }}
+                    {{ getFechaRegistro(item) ? (getFechaRegistro(item) | date:'dd/MM/yyyy':'UTC') : '-' }}
                   </td>
                   <td class="td-fecha">
-                    {{ item.fechaInicio ? (item.fechaInicio | date:'dd/MM/yyyy') : '-' }}
+                    {{ getFechaInicio(item) ? (getFechaInicio(item) | date:'dd/MM/yyyy':'UTC') : '-' }}
                   </td>
                   <td class="td-fecha">
-                    {{ item.fechaFin ? (item.fechaFin | date:'dd/MM/yyyy') : '-' }}
+                    {{ getFechaFin(item) ? (getFechaFin(item) | date:'dd/MM/yyyy':'UTC') : '-' }}
                   </td>
                   <td class="td-status">
-                    @if ((item.estatus || item.status)?.toUpperCase() === 'ACTIVO') {
+                    @if (getEstatus(item).toUpperCase() === 'ACTIVO') {
                       <span class="badge-status-active">
                         <span class="status-dot-active"></span>
-                        {{ item.estatus || item.status }}
+                        {{ getEstatus(item) }}
                       </span>
                     } @else {
                       <span class="badge-status-inactive">
                         <span class="status-dot-inactive"></span>
-                        {{ item.estatus || item.status || 'INACTIVO' }}
+                        {{ getEstatus(item) || 'INACTIVO' }}
                       </span>
-                    }
-                  </td>
-                  <td class="td-cliente">
-                    @if (item.idCliente) {
-                      <span class="badge-cliente">ID: {{ item.idCliente }}</span>
-                    } @else {
-                      <span class="text-slate-400 italic text-xs">Sin asignar</span>
                     }
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="7" class="td-empty">
+                  <td colspan="6" class="td-empty">
                     @if (hasSearched()) {
                       <div class="empty-state">
                         <div class="empty-icon-box">
@@ -302,7 +301,7 @@
                           @if (filtroTexto()) {
                             No hay resultados que coincidan con el filtro "{{ filtroTexto() }}".
                           } @else {
-                            No existen registros para el Id de consulta especificado.
+                            No existen registros para el convenio seleccionado.
                           }
                         </p>
                       </div>
@@ -315,7 +314,7 @@
                         </div>
                         <h3 class="empty-title">Listo para consultar</h3>
                         <p class="empty-description">
-                          Ingresa el Id de folio en el formulario superior y presiona "Consultar" para desplegar la información.
+                          Selecciona un convenio en el formulario superior y presiona "Consultar" para desplegar la información.
                         </p>
                       </div>
                     }

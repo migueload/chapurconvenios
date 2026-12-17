@@ -3,3 +3,12 @@ export interface OfertaResponse {
   descripcion: string;
   descuento: string;
 }
+
+export interface OfertaConvenioDetalle {
+  id: number;
+  idConvenio: number;
+  idOferta: number;
+  descripcionOferta: string;
+  observacionesOferta: string | null;
+  fechaRegistro: string;
+}

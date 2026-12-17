@@ -1,5 +1,5 @@
 <div class="vincular-container">
-  
+
   <!-- Header / Breadcrumb navigation -->
   <div class="breadcrumb-header">
     <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -26,17 +26,28 @@
 
     <!-- Mensajes de Notificación o Alerta -->
     @if (mensajeNotificacion()) {
-      <div 
+      <div
         class="alert-box"
+        role="alert"
         [class.alert-info]="tipoNotificacion() === 'info'"
         [class.alert-success]="tipoNotificacion() === 'success'"
         [class.alert-error]="tipoNotificacion() === 'error'"
       >
         <div class="flex items-center gap-3">
           <div class="icon-badge">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+            @if (tipoNotificacion() === 'success') {
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            } @else if (tipoNotificacion() === 'error') {
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+            } @else {
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
           </div>
           <p class="alert-text">{{ mensajeNotificacion() }}</p>
         </div>
@@ -51,125 +62,259 @@
 
     <!-- Card Principal -->
     <div class="main-card">
-      
+
       <!-- Encabezado del Formulario -->
       <div class="card-header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
           <div class="flex items-center gap-3">
             <span class="header-icon-box">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
               </svg>
             </span>
             <div>
               <h2 class="title">Vinculación de Ofertas con el Convenio</h2>
-              <p class="subtitle">Agregue o retire identificadores de oferta (mínimo 1 requerida).</p>
+              <p class="subtitle">Selecciona el convenio destino e ingresa manualmente los IDs de oferta a vincular.</p>
             </div>
           </div>
 
-          <!-- Contador de Ofertas -->
           <div class="counter-badge">
-            <span class="counter-label">Total de cajas:</span>
+            <span class="counter-label">Total de ofertas:</span>
             <span class="counter-number">{{ ofertas().length }}</span>
           </div>
         </div>
       </div>
 
-      <div class="card-body">
-        
-        <!-- Barra de Acciones Dinámicas: Botones Adicionar y Quitar -->
-        <div class="actions-bar">
-          <div class="info-note">
-            <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>Gestione la cantidad de ofertas que desea vincular con el convenio.</span>
+      <form (submit)="$event.preventDefault(); ejecutarVinculacion()" class="card-body">
+
+        <!-- Paso 1: Selección de Convenio -->
+        <section class="step-section">
+          <div class="step-header">
+            <span class="step-pill">Paso 1</span>
+            <label for="convenioSelect" class="step-title">
+              Selecciona el Convenio <span class="text-red-600">*</span>
+            </label>
           </div>
 
-          <div class="flex items-center gap-2.5 w-full sm:w-auto">
-            <!-- Botón Adicionar -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <select
+              id="convenioSelect"
+              name="convenioSelect"
+              [ngModel]="convenioSeleccionadoId()"
+              (ngModelChange)="seleccionarConvenio($event)"
+              [disabled]="cargandoConvenios() || cargando()"
+              class="select-convenio"
+              [class.select-error]="errorConvenio()"
+            >
+              <option [ngValue]="null">
+                {{ cargandoConvenios() ? 'Cargando convenios disponibles...' : 'Selecciona un convenio de la lista' }}
+              </option>
+              @for (convenio of convenios(); track convenio.id) {
+                <option [ngValue]="convenio.id">
+                  [{{ convenio.id }}] {{ convenio.nombre }}
+                </option>
+              }
+            </select>
+
             <button
               type="button"
-              (click)="adicionarOferta()"
-              class="btn-action-add"
+              (click)="cargarConvenios()"
+              [disabled]="cargandoConvenios() || cargando()"
+              class="btn-refresh"
+              title="Actualizar lista de convenios"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Adicionar</span>
-            </button>
-
-            <!-- Botón Quitar último -->
-            <button
-              type="button"
-              (click)="quitarOferta()"
-              [disabled]="ofertas().length <= 1"
-              class="btn-action-remove"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
-              </svg>
-              <span>Quitar</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Listado Dinámico de Cajas de Texto -->
-        <div class="offers-list">
-          @for (item of ofertas(); track item.id; let idx = $index) {
-            <div class="offer-item">
-              
-              <!-- Etiqueta con Número de Orden -->
-              <div class="item-label-group">
-                <span class="order-badge">{{ idx + 1 }}</span>
-                <label [for]="'oferta_' + item.id" class="item-label">
-                  Id Oferta {{ idx + 1 }}
-                </label>
-              </div>
-
-              <!-- Input -->
-              <div class="input-container">
-                <div class="input-icon">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                  </svg>
-                </div>
-                <input
-                  [id]="'oferta_' + item.id"
-                  type="text"
-                  [ngModel]="item.valor"
-                  (ngModelChange)="actualizarOferta(idx, $event)"
-                  [placeholder]="'Ej. 6540' + (idx + 1)"
-                  class="input-field"
-                  autocomplete="off"
-                />
-              </div>
-
-              <!-- Botón Quitar individual -->
-              <button
-                type="button"
-                (click)="quitarOferta(idx)"
-                [disabled]="ofertas().length <= 1"
-                [title]="ofertas().length <= 1 ? 'Mínimo se requiere una caja' : 'Quitar esta caja'"
-                class="btn-remove-item"
+              <svg
+                class="w-4 h-4"
+                [class.animate-spin]="cargandoConvenios()"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                stroke-width="2"
               >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                <span class="sm:hidden text-xs">Quitar</span>
-              </button>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>Actualizar</span>
+            </button>
+          </div>
 
+          @if (errorConvenio()) {
+            <p class="field-error">Por favor, selecciona un convenio antes de ejecutar la vinculación.</p>
+          }
+
+          @if (errorCargaConvenios()) {
+            <p class="field-error">{{ errorCargaConvenios() }}</p>
+          }
+
+          @if (convenioSeleccionado(); as conv) {
+            <div class="convenio-summary">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="summary-id">ID #{{ conv.id }}</span>
+                <span class="summary-name">{{ conv.nombre }}</span>
+                @if (conv.estatus) {
+                  <span class="summary-status">{{ conv.estatus }}</span>
+                }
+              </div>
+              <div class="summary-meta">
+                @if (conv.descripcion) {
+                  <span>{{ conv.descripcion }}</span>
+                }
+                @if (conv.fechaInicio || conv.fechaFin) {
+                  <span>
+                    Vigencia:
+                    {{ conv.fechaInicio ? (conv.fechaInicio | date:'dd/MM/yyyy') : 'Sin inicio' }}
+                    -
+                    {{ conv.fechaFin ? (conv.fechaFin | date:'dd/MM/yyyy') : 'Indefinida' }}
+                  </span>
+                }
+              </div>
             </div>
           }
-        </div>
+        </section>
 
-        <!-- Pie de página con Botón de Ejecutar -->
+        <!-- Paso 2: Carga Manual de IDs de Oferta -->
+        <section class="step-section">
+          <div class="step-header">
+            <span class="step-pill">Paso 2</span>
+            <h3 class="step-title">Captura los IDs de Oferta</h3>
+          </div>
+
+          <!-- Barra de Acciones Dinámicas -->
+          <div class="actions-bar">
+            <div class="info-note">
+              <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Ingresa cada ID numérico o pega una lista separada por comas o saltos de línea.</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                (click)="adicionarOferta()"
+                [disabled]="cargando()"
+                class="btn-action-add"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Adicionar</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="quitarOferta()"
+                [disabled]="ofertas().length <= 1 || cargando()"
+                class="btn-action-remove"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                </svg>
+                <span>Quitar</span>
+              </button>
+
+              @if (resumenResultados().exitosas > 0) {
+                <button
+                  type="button"
+                  (click)="quitarOfertasVinculadas()"
+                  [disabled]="cargando()"
+                  class="btn-action-clean"
+                >
+                  <span>Limpiar vinculadas</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Listado Dinámico de Cajas de Texto -->
+          <div class="offers-list">
+            @for (item of ofertas(); track item.id; let idx = $index) {
+              <div
+                class="offer-item"
+                [class.offer-item--success]="item.estado === 'exito'"
+                [class.offer-item--error]="item.error || item.estado === 'error'"
+              >
+                <div class="offer-row">
+                  <div class="item-label-group">
+                    <span
+                      class="order-badge"
+                      [class.badge-success]="item.estado === 'exito'"
+                      [class.badge-error]="item.error || item.estado === 'error'"
+                    >
+                      {{ idx + 1 }}
+                    </span>
+                    <label [for]="'oferta_' + item.id" class="item-label">
+                      Id Oferta {{ idx + 1 }}
+                    </label>
+                  </div>
+
+                  <div class="input-container">
+                    <div class="input-icon">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                      </svg>
+                    </div>
+                    <input
+                      [id]="'oferta_' + item.id"
+                      [name]="'oferta_' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      [ngModel]="item.valor"
+                      (ngModelChange)="actualizarOferta(idx, $event)"
+                      (paste)="onPegarOfertas($event, idx)"
+                      [disabled]="cargando()"
+                      placeholder="Ej. 47622"
+                      class="input-field"
+                      [class.input-field--error]="item.error || item.estado === 'error'"
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  @if (item.estado === 'exito') {
+                    <span class="status-pill status-pill--success">Vinculada</span>
+                  } @else if (item.estado === 'error') {
+                    <span class="status-pill status-pill--error">Error</span>
+                  }
+
+                  <button
+                    type="button"
+                    (click)="quitarOferta(idx)"
+                    [disabled]="ofertas().length <= 1 || cargando()"
+                    [title]="ofertas().length <= 1 ? 'Mínimo se requiere una caja' : 'Quitar esta caja'"
+                    class="btn-remove-item"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span class="sm:hidden text-xs">Quitar</span>
+                  </button>
+                </div>
+
+                @if (item.error) {
+                  <p class="row-feedback row-feedback--error">{{ item.error }}</p>
+                } @else if (item.estado === 'exito' && item.detalle) {
+                  <p class="row-feedback row-feedback--success">{{ item.detalle }}</p>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Pie de página -->
         <div class="footer-actions">
-         
-
-          <!-- Único Botón Ejecutar -->
           <button
             type="button"
+            (click)="limpiarFormulario()"
+            [disabled]="cargando()"
+            class="btn-secondary"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Limpiar</span>
+          </button>
+
+          <button
+            type="submit"
             [disabled]="cargando()"
             class="btn-primary group"
           >
@@ -184,12 +329,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>Ejecutar</span>
+              <span>Ejecutar Vinculación</span>
             }
           </button>
         </div>
 
-      </div>
+      </form>
     </div>
 
   </div>
